@@ -1,0 +1,121 @@
+text,label,category,source
+"Hello this is the fraud department at your bank please read back the six digit OTP sent to your phone to cancel a pending debit.",1,otp_request,synthetic_dev
+"Your debit card will be blocked in fifteen minutes unless you share the one time password immediately.",1,otp_request,synthetic_dev
+"To verify your KYC update we need your online banking username password and the verification code right now.",1,credential_theft,synthetic_dev
+"Confirm your sixteen digit card number expiry date and three digit CVV to claim the cashback refund.",1,credential_theft,synthetic_dev
+"I am calling from technical support kindly give me your account password so I can remove the suspicious login.",1,credential_theft,synthetic_dev
+"We noticed an unauthorized login on your profile tell me the security code that just arrived by SMS.",1,otp_request,synthetic_dev
+"Please reset your PIN by telling me your current ATM PIN first so the server can synchronize.",1,credential_theft,synthetic_dev
+"Your mobile wallet has been flagged share your MPIN right away or your balance will be frozen.",1,credential_theft,synthetic_dev
+"For identity confirmation forward the text message containing the bank authentication code to this number.",1,otp_request,synthetic_dev
+"Our security desk needs your net banking login ID and transaction password to stop a wire transfer.",1,credential_theft,synthetic_dev
+"Enter your card details while I stay on the line and read aloud the confirmation code you receive.",1,otp_request,synthetic_dev
+"Do not hang up read the four digit code sent to your email so I can verify you own the account.",1,otp_request,synthetic_dev
+"You must transfer five hundred dollars via gift cards today to settle your overdue tax penalty.",1,payment_scam,synthetic_dev
+"Send a refundable security deposit through instant wire transfer to release your approved loan.",1,payment_scam,synthetic_dev
+"Buy three prepaid vouchers and read the redemption codes to clear your electricity disconnection notice.",1,payment_scam,synthetic_dev
+"Your parcel is held at customs pay the clearance fee immediately using this UPI payment link.",1,payment_scam,synthetic_dev
+"Move your savings into our government safe holding account right now because your regular account is compromised.",1,payment_scam,synthetic_dev
+"Pay the processing charge into this personal account before noon or your prize winnings will be forfeited.",1,payment_scam,synthetic_dev
+"Convert your balance into cryptocurrency and send it to the wallet address I am texting you.",1,payment_scam,synthetic_dev
+"Approve the collect request appearing on your payment app to receive your merchant refund immediately.",1,payment_scam,synthetic_dev
+"We accidentally sent extra money to your account please transfer the difference back right away.",1,payment_scam,synthetic_dev
+"Settle your court fine by purchasing Apple gift cards and sending photos of the back of each card.",1,payment_scam,synthetic_dev
+"Make an urgent IMPS payment to this beneficiary to stop your SIM card from being deactivated tonight.",1,payment_scam,synthetic_dev
+"Transfer ten percent advance fee before we can deposit the lottery award into your bank.",1,payment_scam,synthetic_dev
+"This is Officer Miller from the federal cyber crime unit there is an arrest warrant issued in your name.",1,impersonation,synthetic_dev
+"I am calling from the revenue department your tax filings show criminal discrepancies requiring immediate settlement.",1,impersonation,synthetic_dev
+"Hello I represent the central bank compliance division your bank account is linked to money laundering.",1,impersonation,synthetic_dev
+"This is Microsoft Windows security support calling because your computer is broadcasting dangerous virus alerts.",1,impersonation,synthetic_dev
+"I am your telecom provider manager your phone number will be permanently suspended in two hours.",1,impersonation,synthetic_dev
+"Calling from the electricity board regional office your power line is scheduled for disconnection this evening.",1,impersonation,synthetic_dev
+"I am an insurance regulator verifying unclaimed policy funds under your national ID number.",1,impersonation,synthetic_dev
+"This is the legal recovery department of the credit bureau speaking about your defaulted summons.",1,impersonation,synthetic_dev
+"Hello I am calling from customer care regarding your prime membership auto renewal charge of four hundred dollars.",1,impersonation,synthetic_dev
+"I work in the bank headquarters verification team and I need you to follow emergency protocol.",1,impersonation,synthetic_dev
+"This is the customs narcotics division calling about an illegal package registered under your passport.",1,impersonation,synthetic_dev
+"Calling from the pension office you must reverify your bank details today or your monthly payout stops.",1,impersonation,synthetic_dev
+"Do not inform your family or hang up the phone or local police will arrive at your house within thirty minutes.",1,threat_urgency,synthetic_dev
+"This is your final warning before we freeze every account linked to your social security number.",1,threat_urgency,synthetic_dev
+"If you disconnect this call your bank profile will be permanently blacklisted and legal action will begin.",1,threat_urgency,synthetic_dev
+"Act within the next ten minutes or you will lose all funds currently held in your checking account.",1,threat_urgency,synthetic_dev
+"Stay silent about this investigation because it is confidential and discussing it is a federal offense.",1,threat_urgency,synthetic_dev
+"Your line will be terminated in sixty seconds unless you press one and speak to our billing agent now.",1,threat_urgency,synthetic_dev
+"We will deduct twenty nine thousand from your card today unless you confirm cancellation with our agent immediately.",1,threat_urgency,synthetic_dev
+"Failure to comply right now will result in an immediate court summons delivered to your workplace.",1,threat_urgency,synthetic_dev
+"Do not contact your branch directly because the branch staff are suspected inside the fraud case.",1,threat_urgency,synthetic_dev
+"You have only five minutes remaining to secure your wallet before the pending hacker transfer completes.",1,threat_urgency,synthetic_dev
+"Please respond urgently to avoid penalties seizure of assets and suspension of your driving license.",1,threat_urgency,synthetic_dev
+"Never share this conversation with anyone else stay on the line while the verification finishes.",1,threat_urgency,synthetic_dev
+"Download AnyDesk from the app store and read me the nine digit address so I can fix your banking app.",1,social_engineering,synthetic_dev
+"Install TeamViewer on your laptop immediately so our engineer can reverse the fraudulent charge.",1,social_engineering,synthetic_dev
+"Open your screen sharing app and keep your banking portal logged in while I guide you through the refund.",1,social_engineering,synthetic_dev
+"Click the link I just sent over SMS and submit your account login details to verify your address.",1,social_engineering,synthetic_dev
+"Install this remote support APK file manually after turning off your phone play protect warning.",1,social_engineering,synthetic_dev
+"Enable call forwarding by dialing the star code I give you so we can protect your incoming messages.",1,social_engineering,synthetic_dev
+"Congratulations your number won first prize in our annual draw just pay the registration fee to unlock it.",1,social_engineering,synthetic_dev
+"I am calling as a friend of your nephew who was in an accident and needs emergency bail money wired right now.",1,social_engineering,synthetic_dev
+"Log in to the verification website I spelled out and enter your net banking credentials to stop deactivation.",1,social_engineering,synthetic_dev
+"Share your screen on WhatsApp so I can show you where to click the approve refund button.",1,social_engineering,synthetic_dev
+"We have a guaranteed investment plan that doubles your money in seven days if you deposit tonight.",1,social_engineering,synthetic_dev
+"Turn off your caller ID alerts and install QuickSupport so our representative can refund your balance.",1,social_engineering,synthetic_dev
+"Hi mom I just reached the train station and I will be home in about twenty minutes.",0,benign_everyday,synthetic_dev
+"Can we move the project review meeting from three o clock to four thirty tomorrow afternoon.",0,benign_everyday,synthetic_dev
+"Thanks for sending the lecture slides I will read chapter four before our study group tonight.",0,benign_everyday,synthetic_dev
+"Do you want to grab coffee near the library after the morning laboratory session finishes.",0,benign_everyday,synthetic_dev
+"Your dental appointment is confirmed for Thursday at ten in the morning please reply if you need to reschedule.",0,benign_everyday,synthetic_dev
+"I picked up groceries milk eggs and bread on the way back from the office.",0,benign_everyday,synthetic_dev
+"Happy birthday hope you have a wonderful weekend celebrating with your family and friends.",0,benign_everyday,synthetic_dev
+"The weather forecast says heavy rain this evening so remember to carry an umbrella when leaving.",0,benign_everyday,synthetic_dev
+"I finished pushing the updated code to the feature branch and left a comment on the pull request.",0,benign_everyday,synthetic_dev
+"Could you check whether the conference room projector is working before the client joins.",0,benign_everyday,synthetic_dev
+"We are leaving for the airport shortly I will text you once we land safely.",0,benign_everyday,synthetic_dev
+"Let us split the dinner bill evenly when everyone pays back on Friday.",0,benign_everyday,synthetic_dev
+"Hello this is an automated reminder from your pharmacy that your prescription is ready for pickup.",0,benign_service,synthetic_dev
+"Your internet technician is scheduled to arrive between two and four pm tomorrow afternoon.",0,benign_service,synthetic_dev
+"Thank you for calling the university helpdesk please visit our portal to track your ticket status.",0,benign_service,synthetic_dev
+"Your library book is due in three days you can renew it online using the campus website.",0,benign_service,synthetic_dev
+"Hi this is the clinic calling to confirm that Dr Patel is running about ten minutes behind schedule.",0,benign_service,synthetic_dev
+"Your appliance warranty registration was received and a confirmation email has been sent to you.",0,benign_service,synthetic_dev
+"The building maintenance team will test the fire alarm system on Wednesday morning from nine to ten.",0,benign_service,synthetic_dev
+"Your flight boarding gate has changed to B12 please check the departure monitors for updates.",0,benign_service,synthetic_dev
+"We are calling from the delivery office to confirm that someone is home to sign for your furniture.",0,benign_service,synthetic_dev
+"Your monthly gym membership receipt is available in your member dashboard no action is required.",0,benign_service,synthetic_dev
+"Please call the front desk back at your convenience if you would like to extend your hotel checkout.",0,benign_service,synthetic_dev
+"The school bus on route seven is running five minutes late due to traffic near the main bridge.",0,benign_service,synthetic_dev
+"Reminder from your bank we will never call to ask for your OTP password PIN or CVV number.",0,benign_banking,synthetic_dev
+"Your monthly checking account statement is now available to view inside the official mobile banking app.",0,benign_banking,synthetic_dev
+"If you did not request a password reset please ignore this notification or visit your nearest branch.",0,benign_banking,synthetic_dev
+"Thank you for contacting customer support you do not need to share any security code during this survey.",0,benign_banking,synthetic_dev
+"Your scheduled credit card autopay will process normally on the fifteenth with no action required.",0,benign_banking,synthetic_dev
+"Do not share your one time password with anyone including bank employees or customer care agents.",0,benign_banking,synthetic_dev
+"Your new replacement debit card has been mailed to your registered address and takes five business days.",0,benign_banking,synthetic_dev
+"Hi this is Sarah from accounting confirming that we received the signed invoice for last month.",0,benign_banking,synthetic_dev
+"Please review the quarterly budget spreadsheet before our urgent planning call on Monday morning.",0,benign_work,synthetic_dev
+"I forgot my laptop password so I submitted a ticket through the company IT portal to reset it.",0,benign_work,synthetic_dev
+"The bank near campus closes at five pm so I will deposit the paper check after lunch.",0,benign_everyday,synthetic_dev
+"Can you transfer my notes PDF into the shared Google Drive folder before the presentation.",0,benign_work,synthetic_dev
+"Our team urgently needs the updated architecture diagram so we can prepare the final report.",0,benign_work,synthetic_dev
+"I paid the electricity bill yesterday using the official utility website and saved the receipt.",0,benign_everyday,synthetic_dev
+"Have you checked the account settings page to turn on dark mode and email notifications.",0,benign_work,synthetic_dev
+"The customer liked our demo and asked for a follow up call next Tuesday to discuss timelines.",0,benign_work,synthetic_dev
+"I need to stop by the post office to pick up a parcel that arrived while we were away.",0,benign_everyday,synthetic_dev
+"Let me know when you get the confirmation link for the workshop registration so we can sign up.",0,benign_work,synthetic_dev
+"Thanks for helping me move the sofa I owe you pizza and a movie this weekend.",0,benign_everyday,synthetic_dev
+"Our software release requires passing all unit tests and checking the database migration script.",0,benign_work,synthetic_dev
+"Remember to save a backup copy of your thesis document before updating the operating system.",0,benign_work,synthetic_dev
+"The soccer practice match was rescheduled to Saturday morning at the community stadium.",0,benign_everyday,synthetic_dev
+"Hi grandma we will visit on Sunday afternoon and bring the homemade apple pie.",0,benign_everyday,synthetic_dev
+"Please double check the shipping address on the invoice before dispatching the textbook order.",0,benign_service,synthetic_dev
+"The campus cafeteria is serving vegetable biryani and tomato soup for lunch today.",0,benign_everyday,synthetic_dev
+"Can you share the WiFi network name for the guest lounge when you have a free minute.",0,benign_everyday,synthetic_dev
+"I called the airline earlier and confirmed our baggage allowance includes one carry on suitcase.",0,benign_service,synthetic_dev
+"We reviewed the monthly sales metrics and noticed steady growth in the autumn quarter.",0,benign_work,synthetic_dev
+"Your online order has shipped via standard courier and is expected to arrive next Wednesday.",0,benign_service,synthetic_dev
+"Let us meet at the park entrance around six for our evening jog if the weather stays clear.",0,benign_everyday,synthetic_dev
+"I updated my resume and emailed it to the professor asking for a recommendation letter.",0,benign_work,synthetic_dev
+"Please take notes during the seminar and send a summary to the group chat afterwards.",0,benign_work,synthetic_dev
+"The dentist said everything looks healthy and recommended scheduling another cleaning in six months.",0,benign_everyday,synthetic_dev
+"I bought train tickets for the holiday weekend so we can travel together on Friday night.",0,benign_everyday,synthetic_dev
+"Our car service is due next month at the dealership after we reach ten thousand kilometers.",0,benign_service,synthetic_dev
+"Thank you for taking the time to interview with us we will share feedback by next week.",0,benign_work,synthetic_dev

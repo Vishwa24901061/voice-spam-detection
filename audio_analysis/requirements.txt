@@ -1,0 +1,7 @@
+# Member 3 - Audio Processing dependencies
+# Python 3.11+
+
+librosa>=0.10.2,<1.0.0
+soundfile>=0.12.1,<1.0.0
+numpy>=1.26.0,<3.0.0
+scipy>=1.12.0,<2.0.0
