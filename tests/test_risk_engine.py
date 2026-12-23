@@ -60,14 +60,42 @@ def test_high_text_risk_with_normal_audio_uses_weighted_baseline() -> None:
     text_analysis = {
         "text_risk_score": 0.96,
         "text_risk_level": "HIGH",
-        "text_reasons": ["Sensitive credential request"],
+        "text_reasons": ["Suspicious payment or transfer instruction"],
     }
     result = calculate_final_risk(text_analysis, NORMAL_AUDIO)
 
     # 0.75 * 0.96 + 0.25 * 0.0 = 0.72 -> HIGH
     assert result["risk_score"] == pytest.approx(0.72, abs=1e-4)
     assert result["risk_level"] == "HIGH"
-    assert result["reasons"] == ["Sensitive credential request"]
+    assert result["reasons"] == ["Suspicious payment or transfer instruction"]
+
+
+def test_credential_request_not_downgraded_by_low_audio_anomaly() -> None:
+    text_analysis = {
+        "text_risk_score": 0.85,
+        "text_risk_level": "HIGH",
+        "text_reasons": ["OTP or verification code disclosure request"],
+    }
+    # Calm/normal audio yields 0.0 prosodic anomaly; weighted score would be 0.6375 (MEDIUM).
+    anomaly, _ = calculate_prosodic_anomaly(NORMAL_AUDIO)
+    result = calculate_final_risk(text_analysis, NORMAL_AUDIO)
+
+    assert anomaly == 0.0
+    assert result["risk_level"] == "HIGH"
+    assert result["risk_score"] >= 0.85
+
+
+def test_critical_bank_impersonation_sets_critical_high_floor() -> None:
+    text_analysis = {
+        "text_risk_score": 0.70,
+        "text_risk_level": "HIGH",
+        "text_reasons": [
+            "CRITICAL WARNING: Bank impersonation combined with sensitive credential request or urgent financial threat"
+        ],
+    }
+    result = calculate_final_risk(text_analysis, NORMAL_AUDIO)
+    assert result["risk_level"] == "HIGH"
+    assert result["risk_score"] >= 0.92
 
 
 def test_prosodic_anomaly_alone_cannot_trigger_high_or_medium_risk() -> None:
@@ -104,7 +132,7 @@ def test_combined_text_and_audio_reaches_high_and_matches_formula() -> None:
     text_analysis = {
         "text_risk_score": 0.85,
         "text_risk_level": "HIGH",
-        "text_reasons": ["Sensitive credential request", "Urgent payment instruction"],
+        "text_reasons": ["Suspicious payment or transfer instruction", "Urgent payment instruction"],
     }
     anomaly, _ = calculate_prosodic_anomaly(EXTREME_AUDIO)
     result = calculate_final_risk(text_analysis, EXTREME_AUDIO)
@@ -115,7 +143,7 @@ def test_combined_text_and_audio_reaches_high_and_matches_formula() -> None:
     assert anomaly == pytest.approx(expected_anomaly, abs=1e-4)
     assert result["risk_score"] == pytest.approx(expected_risk, abs=1e-4)
     assert result["risk_level"] == "HIGH"
-    assert result["reasons"][0] == "Sensitive credential request"
+    assert result["reasons"][0] == "Suspicious payment or transfer instruction"
     assert result["reasons"][1] == "Urgent payment instruction"
     assert len(result["reasons"]) == 5  # 2 text + 3 audio (pause_ratio 0.333 < 0.35)
 

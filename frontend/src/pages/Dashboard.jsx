@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import AudioFeatureCards from "../components/AudioFeatureCards.jsx";
 import AudioUploader from "../components/AudioUploader.jsx";
-import RiskSummary from "../components/RiskSummary.jsx";
+import RiskSummary, { unlockAlertAudioContext } from "../components/RiskSummary.jsx";
 import TranscriptPanel from "../components/TranscriptPanel.jsx";
 import { analyzeWavFile, checkBackendHealth } from "../services/api.js";
 
@@ -11,6 +11,7 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [backendStatus, setBackendStatus] = useState("checking");
+  const audioContextRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +46,8 @@ export default function Dashboard() {
 
   async function handleAnalyze() {
     if (!selectedFile) return;
+    // Unlock Web Audio during the user click so HIGH-risk alerts can sound after await.
+    unlockAlertAudioContext(audioContextRef);
     setIsLoading(true);
     setErrorMessage("");
 
@@ -127,7 +130,7 @@ export default function Dashboard() {
 
         {analysisResult && !isLoading && (
           <div className="results-stack">
-            <RiskSummary result={analysisResult} />
+            <RiskSummary result={analysisResult} audioContextRef={audioContextRef} />
             <AudioFeatureCards features={analysisResult.audio_features} />
             <TranscriptPanel
               transcript={analysisResult.transcript}

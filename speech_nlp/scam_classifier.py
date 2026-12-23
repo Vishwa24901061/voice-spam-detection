@@ -1,4 +1,4 @@
-"""Suspicious transcript classifier using the trained TF-IDF + Logistic Regression model.
+"""Suspicious transcript classifier using TF-IDF + Logistic Regression and context rules.
 
 Integration contract (Member 2 Module 2):
     classify_text(transcript: str) -> dict
@@ -6,7 +6,7 @@ Integration contract (Member 2 Module 2):
         {
             "text_risk_score": 0.85,
             "text_risk_level": "HIGH",
-            "text_reasons": ["Sensitive credential request", ...]
+            "text_reasons": ["Sensitive credential disclosure request ...", ...]
         }
 """
 
@@ -16,11 +16,17 @@ from typing import Any
 
 import joblib
 
-from speech_nlp.preprocessing import detect_semantic_indicators
+from speech_nlp.preprocessing import analyze_sensitive_context
 
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parent / "models" / "scam_classifier.joblib"
 MEDIUM_THRESHOLD = 0.40
 HIGH_THRESHOLD = 0.70
+
+# Context-aware risk floors/caps ensuring critical semantic disclosures are not
+# missed by a small-sample TF-IDF model and pure security reminders stay LOW.
+CREDENTIAL_DISCLOSURE_FLOOR = 0.85
+CRITICAL_WARNING_FLOOR = 0.92
+PROTECTIVE_WARNING_CAP = 0.20
 
 _model_lock = threading.Lock()
 _cached_model: Any = None
@@ -66,10 +72,22 @@ def classify_text(transcript: str) -> dict[str, Any]:
     model = _load_model()
     probabilities = model.predict_proba([text])[0]
     raw_score = float(probabilities[1]) if len(probabilities) > 1 else float(probabilities[0])
-    risk_score = round(max(0.0, min(1.0, raw_score)), 4)
+    risk_score = max(0.0, min(1.0, raw_score))
+
+    context = analyze_sensitive_context(text)
+    reasons: list[str] = list(context["reasons"])
+
+    if context["is_critical_warning"]:
+        risk_score = max(risk_score, CRITICAL_WARNING_FLOOR)
+    elif context["has_disclosure_request"]:
+        risk_score = max(risk_score, CREDENTIAL_DISCLOSURE_FLOOR)
+    elif context["is_protective_warning_only"]:
+        # Avoid flagging legitimate warnings such as "we will never ask for your OTP".
+        risk_score = min(risk_score, PROTECTIVE_WARNING_CAP)
+
+    risk_score = round(risk_score, 4)
     risk_level = _score_to_level(risk_score)
 
-    reasons = detect_semantic_indicators(text)
     if risk_score >= MEDIUM_THRESHOLD and not reasons:
         reasons.append("ML model flagged elevated suspicious phrasing")
 

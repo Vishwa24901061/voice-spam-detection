@@ -196,10 +196,11 @@ def test_analyze_real_classifier_and_audio_modules_integration(
     )
     assert response.status_code == 200
     payload = response.json()
-    assert payload["text_risk_score"] > 0.5
+    assert payload["text_risk_score"] >= 0.92
     assert payload["audio_features"]["duration_seconds"] == pytest.approx(1.0, abs=0.05)
     assert 200.0 <= payload["audio_features"]["pitch_mean_hz"] <= 240.0
-    assert payload["risk_level"] in {"MEDIUM", "HIGH"}
+    assert payload["risk_level"] == "HIGH"
+    assert any(r.startswith("CRITICAL WARNING:") for r in payload["reasons"])
     assert len(payload["reasons"]) >= 1
 
 
@@ -235,9 +236,9 @@ def test_analyze_end_to_end_and_retrieve_from_sqlite(
     assert data["language"] == "en"
     assert data["text_risk_score"] == pytest.approx(0.88, abs=1e-4)
     assert data["prosodic_anomaly_score"] == 0.0
-    # 0.75 * 0.88 + 0.25 * 0.0 = 0.66 -> MEDIUM
-    assert data["risk_score"] == pytest.approx(0.66, abs=1e-4)
-    assert data["risk_level"] == "MEDIUM"
+    # Sensitive credential request is NOT downgraded to MEDIUM by low audio anomaly.
+    assert data["risk_score"] == pytest.approx(0.88, abs=1e-4)
+    assert data["risk_level"] == "HIGH"
     assert data["latency_ms"] >= 0
 
     # Temp file must have been deleted after processing.

@@ -27,6 +27,40 @@ DEFAULT_HIGH_THRESHOLD = 0.70
 # Minimum individual sub-score required to surface a supporting audio reason.
 DEFAULT_AUDIO_REASON_THRESHOLD = 0.35
 
+# High-severity semantic override floors so a calm/low-anomaly voice NEVER
+# downgrades an active credential disclosure request or critical bank impersonation
+# from HIGH to MEDIUM.
+CRITICAL_WARNING_RISK_FLOOR = 0.92
+CREDENTIAL_DISCLOSURE_RISK_FLOOR = 0.85
+
+_CRITICAL_REASON_MARKERS = ("critical warning:",)
+_CREDENTIAL_REASON_MARKERS = (
+    "otp or verification code disclosure request",
+    "sensitive credential disclosure request",
+    "sensitive credential request",
+    "otp or verification code request",
+)
+
+
+def _high_severity_floor(text_analysis: TextAnalysisResult) -> float | None:
+    """Return a minimum final risk floor for critical semantic disclosures."""
+    lowered_reasons = [reason.lower() for reason in text_analysis.text_reasons]
+    if any(
+        marker in reason
+        for reason in lowered_reasons
+        for marker in _CRITICAL_REASON_MARKERS
+    ):
+        return max(CRITICAL_WARNING_RISK_FLOOR, text_analysis.text_risk_score)
+
+    if any(
+        marker in reason
+        for reason in lowered_reasons
+        for marker in _CREDENTIAL_REASON_MARKERS
+    ):
+        return max(CREDENTIAL_DISCLOSURE_RISK_FLOOR, text_analysis.text_risk_score)
+
+    return None
+
 
 @dataclass(frozen=True)
 class FeatureBand:
@@ -260,6 +294,13 @@ def calculate_final_risk(
         norm_text_weight * validated_text.text_risk_score
         + norm_audio_weight * prosodic_anomaly_score
     )
+
+    # Prevent low prosodic anomaly scores from downgrading active sensitive
+    # credential requests or critical bank impersonation threats below HIGH.
+    severity_floor = _high_severity_floor(validated_text)
+    if severity_floor is not None:
+        combined_score = max(combined_score, severity_floor, config.high_threshold)
+
     risk_score = round(_clamp(combined_score), 4)
     risk_level = classify_risk_level(risk_score, config=config)
 

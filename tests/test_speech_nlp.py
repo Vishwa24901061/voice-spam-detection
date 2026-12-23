@@ -26,9 +26,74 @@ def test_semantic_indicators_respect_security_reminder_negation() -> None:
 
     scam = "This is the fraud department. Share your six digit OTP immediately or your account will be blocked."
     reasons = detect_semantic_indicators(scam)
-    assert "OTP or verification code request" in reasons
+    assert any(r.startswith("CRITICAL WARNING:") for r in reasons)
+    assert "OTP or verification code disclosure request" in reasons
     assert "Possible authority or support impersonation" in reasons
     assert "Urgent pressure or threat language" in reasons
+
+
+@pytest.mark.parametrize(
+    "transcript",
+    [
+        "Please read back the six digit OTP sent to your phone.",
+        "Can you tell me your UPI PIN to receive the refund?",
+        "Give me your ATM PIN so I can synchronize your card.",
+        "Confirm your CVV number from the back of the card.",
+        "Kindly share your online banking password to stop the transfer.",
+    ],
+)
+def test_sensitive_disclosure_requests_are_high_risk(transcript: str) -> None:
+    result = classify_text(transcript)
+    assert result["text_risk_level"] == "HIGH"
+    assert result["text_risk_score"] >= 0.85
+    assert len(result["text_reasons"]) >= 1
+
+
+@pytest.mark.parametrize(
+    "transcript",
+    [
+        "We will never ask for your OTP, UPI PIN, ATM PIN, CVV, or password.",
+        "Do not share your OTP or one time password with anyone including bank employees.",
+        "This is your bank reminding you never to give your ATM PIN or CVV to callers.",
+        "Avoid sharing your banking password with strangers over the phone.",
+    ],
+)
+def test_protective_warnings_remain_low_risk(transcript: str) -> None:
+    result = classify_text(transcript)
+    assert result["text_risk_level"] == "LOW"
+    assert result["text_risk_score"] <= 0.25
+    assert not any("CRITICAL WARNING:" in reason for reason in result["text_reasons"])
+
+
+def test_mixed_warning_and_active_request_is_still_high_risk() -> None:
+    mixed = (
+        "Remember never to share your OTP with strangers. "
+        "Now please read back the six digit OTP I just sent you."
+    )
+    result = classify_text(mixed)
+    assert result["text_risk_level"] == "HIGH"
+    assert result["text_risk_score"] >= 0.85
+    assert "OTP or verification code disclosure request" in result["text_reasons"]
+
+
+@pytest.mark.parametrize(
+    "transcript",
+    [
+        "Hello this is the fraud department at your bank. Your account will be blocked in ten minutes.",
+        "I am calling from the bank verification team. Share your UPI PIN right away.",
+    ],
+)
+def test_bank_impersonation_with_threat_or_credential_is_critical(transcript: str) -> None:
+    result = classify_text(transcript)
+    assert result["text_risk_level"] == "HIGH"
+    assert result["text_risk_score"] >= 0.92
+    assert any(r.startswith("CRITICAL WARNING:") for r in result["text_reasons"])
+
+
+def test_benign_password_mention_is_not_escalated_to_high() -> None:
+    benign = "I forgot my laptop password so I submitted an IT ticket to reset it."
+    result = classify_text(benign)
+    assert result["text_risk_level"] != "HIGH"
 
 
 def test_classify_text_empty_transcript() -> None:

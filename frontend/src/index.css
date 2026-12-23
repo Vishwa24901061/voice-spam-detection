@@ -11,8 +11,8 @@
   --cyan: #38bdf8;
   --indigo: #818cf8;
   --low: #34d399;
-  --medium: #fbbf24;
-  --high: #f87171;
+  --medium: #f97316;
+  --high: #ef4444;
   --radius: 14px;
   --radius-sm: 10px;
 }
@@ -313,6 +313,113 @@ body {
 .btn-ghost:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--text-muted);
+}
+
+.btn-sm {
+  padding: 0.36rem 0.78rem;
+  font-size: 0.78rem;
+  border-radius: 8px;
+}
+
+.btn-muted-active {
+  background: rgba(249, 115, 22, 0.16);
+  color: #fdba74;
+  border-color: rgba(249, 115, 22, 0.5);
+}
+
+.btn-ack {
+  background: rgba(239, 68, 68, 0.9);
+  color: #ffffff;
+  border-color: rgba(254, 202, 202, 0.5);
+}
+
+.btn-ack:hover:not(:disabled) {
+  background: #dc2626;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.risk-panel-alert-active {
+  border-color: rgba(239, 68, 68, 0.7);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25), 0 0 28px rgba(239, 68, 68, 0.16);
+}
+
+.risk-panel-risk-medium {
+  border-color: rgba(249, 115, 22, 0.45);
+}
+
+.tier-banner {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tier-banner-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.tier-banner-body strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.tier-banner-body p {
+  margin: 0.2rem 0 0;
+  font-size: 0.83rem;
+  color: var(--text);
+  opacity: 0.92;
+}
+
+.tier-banner-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.banner-high {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fecaca;
+}
+
+.banner-high.banner-acknowledged {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.banner-medium {
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(249, 115, 22, 0.55);
+  color: #ffedd5;
+}
+
+.banner-low {
+  background: rgba(52, 211, 153, 0.1);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #d1fae5;
+}
+
+.reason-critical {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fee2e2;
+  font-weight: 600;
+}
+
+.reason-critical .reason-dot {
+  background: var(--high);
 }
 
 .loading-panel {

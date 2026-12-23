@@ -46,6 +46,8 @@ $$\text{Risk Index} = (0.75 \times \text{Text Risk Score}) + (0.25 \times \text{
 - **Default Tier Thresholds:** `LOW < 0.40`, `MEDIUM: 0.40–0.6999`, `HIGH >= 0.70`.
 - **Prosodic Normalisation:** Linear deviation outside broad conversational reference bands (`speech_rate_wpm: 100–170`, `pitch_std_hz: 15–65 Hz`, `pause_ratio: 0.10–0.40`, `rms_mean: 0.015–0.12`). Missing/silent/unvoiced signals are skipped rather than penalised.
 - **Fairness & Ethics Safeguard:** Even with maximum prosodic anomaly (`1.0`), a benign transcript (`text_risk_score = 0.0`) yields `0.25` (`LOW`). Unusual pitch, energy, pauses, or speaking rate **never** independently prove fraud or deception.
+- **High-Severity Semantic Floor:** Conversely, calm audio (`prosodic_anomaly_score = 0.0`) never downgrades an active OTP/UPI PIN/ATM PIN/CVV/password disclosure request (`>= 0.85`, `HIGH`) or bank impersonation paired with a credential request or urgent financial threat (`>= 0.92`, `HIGH`, flagged as `CRITICAL WARNING`) to `MEDIUM`. Protective warnings (e.g., *"we will never ask for your OTP"*) are analysed clause-by-clause and remain `LOW` (capped at `0.20` when purely protective).
+- **Dashboard Alert Tiers:** `HIGH` displays a red critical alert with a short Web Audio API buzzer, **Mute / Unmute**, and **Acknowledge** controls; `MEDIUM` shows an orange warning with no buzzer; `LOW` shows a normal green status.
 - **Experimental Status:** Both weights and reference bands are **initial uncalibrated baselines** to be benchmarked against a trained fusion classifier once labelled real-world audio data is available.
 
 ## 4. Recorded Experimental & Smoke-Test Results
@@ -73,8 +75,8 @@ Executed with zero mocks (`faster-whisper` `base` CPU `int8` + trained TF-IDF/LR
 
 | Synthetic TTS Sample | Transcript (Whisper `base`) | Text Risk | Prosodic Anomaly | Final Score | Level | Latency |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `scam_test.wav` | *"Hello this is the Fraud Department at your bank. Please read back the 6-digit OTP sent to your phone immediately or your account will be blocked."* | `0.6435` | `0.0000` | `0.4826` | `MEDIUM` | 10,509 ms (cold) |
-| `benign_test.wav` | *"Hi, can we move our project review meeting from 3 o'clock to 4.30 tomorrow afternoon? Thanks for sending the slides."* | `0.3668` | `0.0000` | `0.2751` | `LOW` | 4,162 ms (warm) |
+| `scam_test.wav` | *"Hello this is the Fraud Department at your bank. Please read back the 6-digit OTP sent to your phone immediately or your account will be blocked."* | `0.9200` | `0.0000` | `0.9200` | `HIGH` | 10,309 ms (cold) |
+| `benign_test.wav` | *"Hi, can we move our project review meeting from 3 o'clock to 4.30 tomorrow afternoon? Thanks for sending the slides."* | `0.3668` | `0.0000` | `0.2751` | `LOW` | 2,772 ms (warm) |
 
 ## 5. Known Limitations & Future Evaluation Protocol
 
