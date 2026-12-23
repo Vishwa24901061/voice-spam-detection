@@ -73,6 +73,9 @@ Open `http://localhost:5173`. Vite proxies `/api` and `/health` requests to `htt
 
 # Frontend production build check
 npm --prefix frontend run build
+
+# Phase 9 comparative evaluation (once you have a labelled paired audio/text CSV)
+python -m speech_nlp.evaluate_baselines --dataset datasets/processed/paired_calls.csv --output speech_nlp/models/baseline_comparison.json
 ```
 
 ## Module Integration Contracts

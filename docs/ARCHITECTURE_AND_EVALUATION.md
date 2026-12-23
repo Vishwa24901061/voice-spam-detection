@@ -82,7 +82,11 @@ Executed with zero mocks (`faster-whisper` `base` CPU `int8` + trained TF-IDF/LR
 2. **Dataset Scope:** Synthetic English-only text dataset; lacks real telephonic compression artefacts, background noise, diverse accents, and code-switching.
 3. **Unvalidated Fusion:** Acoustic-plus-semantic weighting has not yet been experimentally compared against text-only and audio-only baselines on labelled paired audio/transcript recordings.
 4. **Recommended Phase 9 Experiment (Once Consented Data Is Collected):**
-   - Compare **Text-only** (TF-IDF + LR), **Audio-only** (prosodic feature classifier), and **Combined Fusion** (weighted baseline vs trained logistic/tree fusion) on the same deduplicated stratified test split.
+   - Run the comparative harness implemented in `speech_nlp/evaluate_baselines.py`:
+     ```powershell
+     python -m speech_nlp.evaluate_baselines --dataset datasets/processed/paired_calls.csv --output speech_nlp/models/baseline_comparison.json
+     ```
+   - Compares **Text-only** (TF-IDF + LR), **Audio-only** (scaled prosodic LR), **Weighted Fusion** (`backend.risk_engine`), and **Trained Fusion** (out-of-fold text probability + scaled prosodic features) on the exact same deduplicated stratified test split.
    - Report Accuracy, Precision, Recall, F1, Confusion Matrix, and False-Positive Rate with confidence intervals or k-fold cross-validation.
    - Evaluate robustness across SNR noise levels and Whisper transcription error rates (WER).
 
