@@ -6,8 +6,12 @@ Project Title:
 
 Implemented Endpoints:
     - GET  /health
-    - POST /api/analyze
+    - GET  /api/caller/verify?phone_number=...
+    - GET  /api/caller/directory
+    - POST /api/analyze (optional form field: phone_number)
     - GET  /api/result/{analysis_id}
+    - GET  /api/history
+    - GET  / (serves built React frontend from frontend/dist/ when available)
 
 Note:
     This MVP processes uploaded WAV recordings locally. Live mobile phone-call
@@ -33,16 +37,20 @@ from typing import Any
 import uuid
 import wave
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile, status
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
+from backend.caller_verification import get_mock_directory, verify_caller
 from backend.risk_engine import calculate_final_risk, calculate_prosodic_anomaly
 from backend.schemas import (
+    AnalysisHistoryItem,
     AnalysisResponse,
     AudioFeatures,
+    CallerVerificationResult,
     ErrorResponse,
     HealthResponse,
     TextAnalysisResult,
@@ -62,6 +70,7 @@ DEFAULT_ALLOWED_ORIGINS = [
 DEFAULT_MAX_UPLOAD_SIZE_MB = 25
 UPLOAD_CHUNK_SIZE_BYTES = 1024 * 1024  # 1 MiB
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "db.sqlite3"
+DEFAULT_FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
 logger = logging.getLogger(__name__)
 
@@ -146,6 +155,42 @@ def get_analysis(db_path: Path, analysis_id: str) -> AnalysisResponse | None:
     return AnalysisResponse.model_validate(json.loads(row[0]))
 
 
+def list_analyses(db_path: Path, limit: int = 20) -> list[AnalysisHistoryItem]:
+    """Return lightweight metadata summaries for the most recent stored analyses."""
+    init_db(db_path)
+    safe_limit = max(1, min(100, int(limit)))
+    with sqlite3.connect(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT result_json, created_at
+            FROM analyses
+            ORDER BY rowid DESC
+            LIMIT ?
+            """,
+            (safe_limit,),
+        ).fetchall()
+
+    items: list[AnalysisHistoryItem] = []
+    for result_json, created_at in rows:
+        parsed = json.loads(result_json)
+        caller_info = parsed.get("caller_verification")
+        items.append(
+            AnalysisHistoryItem(
+                analysis_id=parsed["analysis_id"],
+                risk_score=parsed["risk_score"],
+                risk_level=parsed["risk_level"],
+                text_risk_score=parsed["text_risk_score"],
+                prosodic_anomaly_score=parsed["prosodic_anomaly_score"],
+                language=parsed["language"],
+                latency_ms=parsed["latency_ms"],
+                created_at=created_at,
+                caller_phone=caller_info.get("phone_number") if isinstance(caller_info, dict) else None,
+                caller_status=caller_info.get("verification_status") if isinstance(caller_info, dict) else None,
+            )
+        )
+    return items
+
+
 def validate_wav_bytes(data: bytes, filename: str | None) -> None:
     """Validate uploaded filename extension, non-emptiness, and WAV integrity."""
     if not filename or not filename.lower().endswith(".wav"):
@@ -225,7 +270,10 @@ def _load_module_function(
     return func
 
 
-def _run_analysis_pipeline(audio_path: str) -> AnalysisResponse:
+def _run_analysis_pipeline(
+    audio_path: str,
+    caller_verification: CallerVerificationResult | None = None,
+) -> AnalysisResponse:
     """Execute transcription, NLP classification, audio extraction, and risk fusion."""
     start_time = time.perf_counter()
 
@@ -277,6 +325,7 @@ def _run_analysis_pipeline(audio_path: str) -> AnalysisResponse:
     final_risk = calculate_final_risk(
         text_analysis.model_dump(),
         audio_features.model_dump(),
+        caller_verification=caller_verification,
     )
 
     latency_ms = max(0, int((time.perf_counter() - start_time) * 1000))
@@ -293,10 +342,15 @@ def _run_analysis_pipeline(audio_path: str) -> AnalysisResponse:
         reasons=final_risk["reasons"],
         audio_features=audio_features,
         latency_ms=latency_ms,
+        caller_verification=caller_verification,
     )
 
 
-def _process_and_cleanup(audio_bytes: bytes, db_path: Path) -> AnalysisResponse:
+def _process_and_cleanup(
+    audio_bytes: bytes,
+    db_path: Path,
+    caller_verification: CallerVerificationResult | None = None,
+) -> AnalysisResponse:
     """Write validated audio to a temp file, run analysis, store result, and clean up."""
     temp_path: str | None = None
     try:
@@ -304,7 +358,7 @@ def _process_and_cleanup(audio_bytes: bytes, db_path: Path) -> AnalysisResponse:
             temp_file.write(audio_bytes)
             temp_path = temp_file.name
 
-        result = _run_analysis_pipeline(temp_path)
+        result = _run_analysis_pipeline(temp_path, caller_verification=caller_verification)
         save_analysis(db_path, result)
         return result
     finally:
@@ -315,7 +369,10 @@ def _process_and_cleanup(audio_bytes: bytes, db_path: Path) -> AnalysisResponse:
                 logger.warning("Failed to remove temporary audio file.")
 
 
-def create_app(db_path: Path | None = None) -> FastAPI:
+def create_app(
+    db_path: Path | None = None,
+    frontend_dist_dir: Path | None = None,
+) -> FastAPI:
     """Create and configure the FastAPI application instance."""
 
     @asynccontextmanager
@@ -370,11 +427,44 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             version=APP_VERSION,
         )
 
+    @application.get(
+        "/api/caller/verify",
+        response_model=CallerVerificationResult,
+        tags=["Caller Verification"],
+        summary="Verify an incoming caller phone number (Stage 1 mock database)",
+        responses={400: {"model": ErrorResponse}},
+    )
+    async def verify_incoming_caller(
+        phone_number: str = Query(..., description="Incoming caller phone number."),
+    ) -> CallerVerificationResult:
+        """Look up a phone number in the mock prototype caller directory."""
+        try:
+            record = verify_caller(phone_number)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
+        return CallerVerificationResult.model_validate(record)
+
+    @application.get(
+        "/api/caller/directory",
+        response_model=list[CallerVerificationResult],
+        tags=["Caller Verification"],
+        summary="List mock caller verification entries for prototype testing",
+    )
+    async def list_mock_caller_directory() -> list[CallerVerificationResult]:
+        """Return seeded mock caller entries (NOT real Truecaller data)."""
+        return [
+            CallerVerificationResult.model_validate(entry)
+            for entry in get_mock_directory()
+        ]
+
     @application.post(
         "/api/analyze",
         response_model=AnalysisResponse,
         tags=["Analysis"],
-        summary="Analyse an uploaded WAV recording",
+        summary="Analyse an uploaded WAV recording with optional Stage 1 caller verification",
         responses={
             400: {"model": ErrorResponse},
             413: {"model": ErrorResponse},
@@ -385,8 +475,25 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     async def analyze_audio(
         request: Request,
         file: UploadFile = File(..., description="WAV audio recording to analyse."),
+        phone_number: str = Form(
+            default="",
+            description="Optional incoming caller phone number for Stage 1 verification.",
+        ),
     ) -> AnalysisResponse:
-        """Validate a WAV upload, run the analysis pipeline, and store the result."""
+        """Validate caller number (optional) and WAV upload, run both stages, and save."""
+        caller_verification: CallerVerificationResult | None = None
+        if phone_number and phone_number.strip():
+            try:
+                caller_verification = CallerVerificationResult.model_validate(
+                    verify_caller(phone_number)
+                )
+            except ValueError as exc:
+                await file.close()
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=str(exc),
+                ) from exc
+
         max_bytes = _get_max_upload_size_bytes()
         try:
             audio_bytes = await _read_upload_with_limit(file, max_bytes)
@@ -400,6 +507,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
                 _process_and_cleanup,
                 audio_bytes,
                 _get_db_path(request.app),
+                caller_verification,
             )
         except ModuleNotReadyError as exc:
             raise HTTPException(
@@ -437,6 +545,59 @@ def create_app(db_path: Path | None = None) -> FastAPI:
                 detail="Analysis result not found.",
             )
         return result
+
+    @application.get(
+        "/api/history",
+        response_model=list[AnalysisHistoryItem],
+        tags=["Analysis"],
+        summary="List recent analysis summaries",
+    )
+    async def get_analysis_history(
+        request: Request,
+        limit: int = Query(default=20, ge=1, le=100),
+    ) -> list[AnalysisHistoryItem]:
+        """Return lightweight metadata for recent stored analyses (newest first)."""
+        return await run_in_threadpool(
+            list_analyses,
+            _get_db_path(request.app),
+            limit,
+        )
+
+    # Serve the built React frontend (frontend/dist/) on the same origin when present.
+    dist_dir = (
+        Path(frontend_dist_dir)
+        if frontend_dist_dir is not None
+        else DEFAULT_FRONTEND_DIST_DIR
+    ).resolve()
+    index_file = dist_dir / "index.html"
+
+    if index_file.is_file():
+        assets_dir = dist_dir / "assets"
+        if assets_dir.is_dir():
+            application.mount(
+                "/assets",
+                StaticFiles(directory=str(assets_dir)),
+                name="frontend-assets",
+            )
+
+        @application.get("/", include_in_schema=False)
+        async def serve_frontend_root() -> FileResponse:
+            return FileResponse(index_file)
+
+        @application.get("/{full_path:path}", include_in_schema=False)
+        async def serve_frontend_spa(full_path: str) -> FileResponse:
+            if full_path == "api" or full_path.startswith("api/"):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="API endpoint not found.",
+                )
+            candidate = (dist_dir / full_path).resolve()
+            if (
+                candidate.is_file()
+                and candidate.is_relative_to(dist_dir)
+            ):
+                return FileResponse(candidate)
+            return FileResponse(index_file)
 
     return application
 

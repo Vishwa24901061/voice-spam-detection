@@ -36,7 +36,7 @@ export function unlockAlertAudioContext(ctxRef) {
   }
 }
 
-export default function RiskSummary({ result, audioContextRef }) {
+export default function RiskSummary({ result, audioContextRef, playAlertSound = true }) {
   const levelClass = getLevelClass(result.risk_level);
   const reasons = Array.isArray(result.reasons) ? result.reasons : [];
   const hasCriticalWarning = reasons.some((reason) =>
@@ -129,7 +129,12 @@ export default function RiskSummary({ result, audioContextRef }) {
 
   useEffect(() => {
     setAutoplayBlocked(false);
-    if (result.risk_level === "HIGH" && !isMuted && acknowledgedId !== result.analysis_id) {
+    if (
+      playAlertSound &&
+      result.risk_level === "HIGH" &&
+      !isMuted &&
+      acknowledgedId !== result.analysis_id
+    ) {
       playBuzzer();
     } else {
       stopBuzzer();
@@ -137,7 +142,7 @@ export default function RiskSummary({ result, audioContextRef }) {
     return () => stopBuzzer();
     // Intentionally trigger alarm once per new analysis result (or mute toggle stops it).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result.analysis_id, result.risk_level]);
+  }, [result.analysis_id, result.risk_level, playAlertSound]);
 
   function handleToggleMute() {
     setIsMuted((prev) => {
@@ -178,7 +183,9 @@ export default function RiskSummary({ result, audioContextRef }) {
           >
             {isMuted ? "Unmute Alert" : "Mute Alert"}
           </button>
-          <span className={`risk-badge ${levelClass}`}>{result.risk_level} RISK</span>
+          <span className={`risk-badge ${levelClass}`}>
+            {result.risk_level === "LOW" ? "SAFE · LOW RISK" : `${result.risk_level} RISK`}
+          </span>
         </div>
       </div>
 
@@ -241,8 +248,11 @@ export default function RiskSummary({ result, audioContextRef }) {
       {result.risk_level === "LOW" && (
         <div className="tier-banner banner-low" role="status">
           <div className="tier-banner-body">
-            <strong>Normal Status</strong>
-            <p>No high-risk credential request or urgent scam pattern was flagged.</p>
+            <strong>Normal & Safe Conversation</strong>
+            <p>
+              Positive result — no credential requests, urgent threats, or scam patterns were
+              detected in this conversation.
+            </p>
           </div>
         </div>
       )}

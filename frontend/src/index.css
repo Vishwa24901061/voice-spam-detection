@@ -10,7 +10,7 @@
   --text-muted: #93a7be;
   --cyan: #38bdf8;
   --indigo: #818cf8;
-  --low: #34d399;
+  --low: #22c55e;
   --medium: #f97316;
   --high: #ef4444;
   --radius: 14px;
@@ -353,6 +353,11 @@ body {
   border-color: rgba(249, 115, 22, 0.45);
 }
 
+.risk-panel-risk-low {
+  border-color: rgba(34, 197, 94, 0.55);
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.2), 0 0 24px rgba(34, 197, 94, 0.12);
+}
+
 .tier-banner {
   margin-bottom: 1rem;
   padding: 0.85rem 1rem;
@@ -406,9 +411,9 @@ body {
 }
 
 .banner-low {
-  background: rgba(52, 211, 153, 0.1);
-  border-color: rgba(52, 211, 153, 0.4);
-  color: #d1fae5;
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(34, 197, 94, 0.65);
+  color: #dcfce7;
 }
 
 .reason-critical {
@@ -420,6 +425,207 @@ body {
 
 .reason-critical .reason-dot {
   background: var(--high);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.history-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: rgba(7, 16, 25, 0.45);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.history-row:hover:not(:disabled),
+.history-row-active {
+  border-color: var(--border-strong);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.history-meta,
+.history-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.history-meta code {
+  color: var(--cyan);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+.stage-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 6px;
+  padding: 0.14rem 0.48rem;
+  margin-bottom: 0.25rem;
+}
+
+.stage-title {
+  margin: 0;
+  font-size: 1.04rem;
+}
+
+.stage-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+.stage-divider .stage-tag {
+  margin-bottom: 0;
+}
+
+.caller-form {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.phone-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: rgba(7, 16, 25, 0.65);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.phone-input:focus {
+  outline: none;
+  border-color: var(--cyan);
+}
+
+.btn-secondary {
+  background: rgba(56, 189, 248, 0.15);
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.24);
+}
+
+.mock-chips {
+  margin-top: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: rgba(7, 16, 25, 0.5);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.chip-trusted {
+  color: var(--low);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.chip-unknown {
+  color: var(--medium);
+  border-color: rgba(249, 115, 22, 0.4);
+}
+
+.chip-reported_spam {
+  color: var(--high);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.inline-error {
+  margin-top: 0.75rem;
+  font-size: 0.84rem;
+  color: #fecaca;
+}
+
+.caller-result {
+  margin-top: 0.95rem;
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.caller-result-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.caller-name {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.caller-number {
+  font-size: 0.84rem;
+  opacity: 0.9;
+  margin-top: 0.1rem;
+}
+
+.caller-message {
+  margin: 0.55rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.95;
+}
+
+.caller-spoof-warning {
+  margin: 0.65rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fee2e2;
+  font-size: 0.84rem;
+}
+
+.caller-trusted {
+  color: var(--low);
+}
+
+.caller-unknown {
+  color: var(--medium);
+}
+
+.caller-spam {
+  color: var(--high);
 }
 
 .loading-panel {

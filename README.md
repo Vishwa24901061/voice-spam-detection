@@ -55,7 +55,21 @@ API docs will be available at `http://127.0.0.1:8000/docs`.
 
 *(Note: The first real call to `POST /api/analyze` using `faster-whisper` downloads the Whisper `base` model weights locally unless already cached.)*
 
-### 2. React Frontend
+### Option A — Integrated Single-Server Mode (Recommended)
+
+Build the React frontend once and serve **both** the dashboard and the FastAPI API from `http://127.0.0.1:8000`:
+
+```powershell
+# Build frontend into frontend/dist/
+npm --prefix frontend run build
+
+# Start integrated FastAPI server (serves UI at / and API at /api/*)
+.\.venv\Scripts\uvicorn.exe backend.main:app --reload
+```
+
+Open **`http://127.0.0.1:8000`** (Swagger API docs at `http://127.0.0.1:8000/docs`).
+
+### Option B — Separate Development Mode (Hot Reload)
 
 ```powershell
 cd frontend

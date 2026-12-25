@@ -232,7 +232,9 @@ def test_analyze_end_to_end_and_retrieve_from_sqlite(
         "reasons",
         "audio_features",
         "latency_ms",
+        "caller_verification",
     }
+    assert data["caller_verification"] is None
     assert data["language"] == "en"
     assert data["text_risk_score"] == pytest.approx(0.88, abs=1e-4)
     assert data["prosodic_anomaly_score"] == 0.0
@@ -294,3 +296,61 @@ def test_get_result_returns_404_for_unknown_id(client: TestClient) -> None:
     response = client.get("/api/result/does-not-exist-123")
     assert response.status_code == 404
     assert response.json() == {"detail": "Analysis result not found."}
+
+
+def test_history_endpoint_lists_recent_analyses_newest_first(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert client.get("/api/history").json() == []
+
+    _install_mock_modules(monkeypatch)
+    first = client.post(
+        "/api/analyze",
+        files={"file": ("first.wav", _make_valid_wav_bytes(), "audio/wav")},
+    ).json()
+    second = client.post(
+        "/api/analyze",
+        files={"file": ("second.wav", _make_valid_wav_bytes(), "audio/wav")},
+    ).json()
+
+    history = client.get("/api/history?limit=10")
+    assert history.status_code == 200
+    items = history.json()
+    assert len(items) == 2
+    assert items[0]["analysis_id"] == second["analysis_id"]
+    assert items[1]["analysis_id"] == first["analysis_id"]
+    assert "transcript" not in items[0]
+
+    limited = client.get("/api/history?limit=1").json()
+    assert len(limited) == 1
+    assert limited[0]["analysis_id"] == second["analysis_id"]
+
+
+def test_integrated_frontend_spa_serving_and_api_404_isolation(tmp_path: Path) -> None:
+    dist_dir = tmp_path / "dist"
+    assets_dir = dist_dir / "assets"
+    assets_dir.mkdir(parents=True)
+    (dist_dir / "index.html").write_text("<html><body>Voice Dashboard</body></html>", encoding="utf-8")
+    (assets_dir / "app.js").write_text("console.log('ok');", encoding="utf-8")
+
+    app = create_app(
+        db_path=tmp_path / "spa_test.sqlite3",
+        frontend_dist_dir=dist_dir,
+    )
+    with TestClient(app) as test_client:
+        root = test_client.get("/")
+        assert root.status_code == 200
+        assert "Voice Dashboard" in root.text
+
+        asset = test_client.get("/assets/app.js")
+        assert asset.status_code == 200
+        assert "console.log('ok')" in asset.text
+
+        # Unknown /api/* paths must still return JSON 404, not index.html.
+        api_404 = test_client.get("/api/does-not-exist")
+        assert api_404.status_code == 404
+        assert api_404.json() == {"detail": "API endpoint not found."}
+
+        # Traversal attempts must never leak files outside dist_dir.
+        traversal = test_client.get("/../../backend/main.py")
+        assert "FastAPI" not in traversal.text

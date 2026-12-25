@@ -14,7 +14,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from backend.schemas import AudioFeatures, RiskEngineResult, RiskLevel, TextAnalysisResult
+from backend.schemas import (
+    AudioFeatures,
+    CallerVerificationResult,
+    RiskEngineResult,
+    RiskLevel,
+    TextAnalysisResult,
+)
 
 # Default baseline weights (must be non-negative; normalised if they don't sum to 1).
 DEFAULT_TEXT_WEIGHT = 0.75
@@ -32,6 +38,9 @@ DEFAULT_AUDIO_REASON_THRESHOLD = 0.35
 # from HIGH to MEDIUM.
 CRITICAL_WARNING_RISK_FLOOR = 0.92
 CREDENTIAL_DISCLOSURE_RISK_FLOOR = 0.85
+REPORTED_SPAM_RISK_FLOOR = 0.90
+UNKNOWN_NORMAL_CAUTION_BUMP = 0.08
+UNKNOWN_SUSPICIOUS_MEDIUM_FLOOR = 0.45
 
 _CRITICAL_REASON_MARKERS = ("critical warning:",)
 _CREDENTIAL_REASON_MARKERS = (
@@ -39,6 +48,15 @@ _CREDENTIAL_REASON_MARKERS = (
     "sensitive credential disclosure request",
     "sensitive credential request",
     "otp or verification code request",
+)
+_SUSPICIOUS_NON_CREDENTIAL_MARKERS = (
+    "suspicious payment",
+    "impersonation",
+    "urgent pressure",
+    "threat language",
+    "social-engineering",
+    "remote-access",
+    "ml model flagged",
 )
 
 
@@ -261,12 +279,18 @@ def calculate_prosodic_anomaly(
     return anomaly_score, reasons
 
 
+def _has_marker(reasons: list[str], markers: tuple[str, ...]) -> bool:
+    lowered_reasons = [reason.lower() for reason in reasons]
+    return any(marker in reason for reason in lowered_reasons for marker in markers)
+
+
 def calculate_final_risk(
     text_analysis: Mapping[str, Any],
     audio_features: Mapping[str, Any],
     config: RiskEngineConfig = DEFAULT_CONFIG,
+    caller_verification: Mapping[str, Any] | CallerVerificationResult | None = None,
 ) -> dict[str, Any]:
-    """Combine semantic and supporting prosodic evidence into a final risk result.
+    """Combine semantic, prosodic, and optional Stage 1 caller verification evidence.
 
     Follows the agreed Member 1 integration contract:
         {
@@ -275,12 +299,23 @@ def calculate_final_risk(
             "reasons": list[str],
         }
 
-    Formula:
-        Risk Index = (text_weight * text_risk_score) + (audio_weight * audio_anomaly)
-        (weights are normalised internally to sum to 1.0).
+    Two-stage rules when ``caller_verification`` is provided:
+        - REPORTED_SPAM caller -> HIGH risk (floor >= 0.90).
+        - Any caller (including TRUSTED) requesting sensitive credentials -> HIGH risk
+          (plus explicit caller-ID spoofing warning for TRUSTED callers).
+        - UNKNOWN caller + suspicious conversation -> at least MEDIUM risk.
+        - UNKNOWN caller + normal conversation -> slight caution bump (LOW or MEDIUM).
+        - TRUSTED caller + normal conversation -> weighted baseline (LOW).
     """
     validated_text = TextAnalysisResult.model_validate(text_analysis)
     validated_audio = AudioFeatures.model_validate(audio_features)
+    validated_caller: CallerVerificationResult | None = None
+    if caller_verification is not None:
+        validated_caller = (
+            caller_verification
+            if isinstance(caller_verification, CallerVerificationResult)
+            else CallerVerificationResult.model_validate(caller_verification)
+        )
 
     prosodic_anomaly_score, audio_reasons = calculate_prosodic_anomaly(
         validated_audio, config=config
@@ -295,17 +330,68 @@ def calculate_final_risk(
         + norm_audio_weight * prosodic_anomaly_score
     )
 
+    has_critical = _has_marker(validated_text.text_reasons, _CRITICAL_REASON_MARKERS)
+    has_credential = _has_marker(validated_text.text_reasons, _CREDENTIAL_REASON_MARKERS)
+    has_suspicious_non_credential = (
+        validated_text.text_risk_level == "MEDIUM"
+        or _has_marker(validated_text.text_reasons, _SUSPICIOUS_NON_CREDENTIAL_MARKERS)
+    )
+
     # Prevent low prosodic anomaly scores from downgrading active sensitive
     # credential requests or critical bank impersonation threats below HIGH.
     severity_floor = _high_severity_floor(validated_text)
     if severity_floor is not None:
         combined_score = max(combined_score, severity_floor, config.high_threshold)
 
+    caller_reasons: list[str] = []
+    if validated_caller is not None:
+        status_value = validated_caller.verification_status
+
+        if status_value == "REPORTED_SPAM":
+            spam_floor = (
+                max(REPORTED_SPAM_RISK_FLOOR, CRITICAL_WARNING_RISK_FLOOR)
+                if (has_critical or has_credential)
+                else REPORTED_SPAM_RISK_FLOOR
+            )
+            combined_score = max(combined_score, spam_floor, config.high_threshold)
+            caller_reasons.append(
+                f"Reported spam caller ({validated_caller.phone_number}, "
+                f"{validated_caller.spam_reports} mock reports)"
+            )
+
+        elif status_value == "UNKNOWN":
+            if has_critical or has_credential:
+                combined_score = max(combined_score, 0.88, config.high_threshold)
+                caller_reasons.append(
+                    "CRITICAL WARNING: Unknown caller requested sensitive credentials"
+                )
+            elif has_suspicious_non_credential:
+                combined_score = max(combined_score, UNKNOWN_SUSPICIOUS_MEDIUM_FLOOR)
+                caller_reasons.append(
+                    "Unknown caller combined with suspicious conversation indicators"
+                )
+            else:
+                # Normal conversation from an unknown caller remains LOW or borderline MEDIUM.
+                combined_score = min(
+                    config.high_threshold - 0.05,
+                    combined_score + UNKNOWN_NORMAL_CAUTION_BUMP,
+                )
+                caller_reasons.append(
+                    "Caller is unknown (unverified number); exercise caution"
+                )
+
+        elif status_value == "TRUSTED":
+            if has_critical or has_credential:
+                caller_reasons.append(
+                    "SECURITY WARNING: Caller ID appears trusted, but caller requested "
+                    "sensitive credentials (caller ID can be spoofed)"
+                )
+
     risk_score = round(_clamp(combined_score), 4)
     risk_level = classify_risk_level(risk_score, config=config)
 
     reasons = _deduplicate_preserve_order(
-        [*validated_text.text_reasons, *audio_reasons]
+        [*caller_reasons, *validated_text.text_reasons, *audio_reasons]
     )
 
     output = RiskEngineResult(

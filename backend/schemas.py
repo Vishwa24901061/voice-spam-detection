@@ -11,6 +11,24 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 RiskLevel = Literal["LOW", "MEDIUM", "HIGH"]
+CallerStatus = Literal["TRUSTED", "UNKNOWN", "REPORTED_SPAM"]
+
+
+class CallerVerificationResult(BaseModel):
+    """Stage 1 caller verification payload from the mock prototype directory."""
+
+    phone_number: str = Field(..., min_length=7, description="Normalised caller phone number.")
+    caller_name: str = Field(..., min_length=1, description="Registered name or 'Unknown Caller'.")
+    verification_status: CallerStatus = Field(
+        ...,
+        description="TRUSTED, UNKNOWN, or REPORTED_SPAM.",
+    )
+    spam_reports: int = Field(default=0, ge=0, description="Mock spam report count.")
+    status_message: str = Field(..., description="Human-readable verification context.")
+    is_mock_database: bool = Field(
+        default=True,
+        description="Explicit flag indicating prototype mock database (not real Truecaller).",
+    )
 
 
 class HealthResponse(BaseModel):
@@ -121,6 +139,25 @@ class AnalysisResponse(BaseModel):
     reasons: list[str] = Field(default_factory=list)
     audio_features: AudioFeatures
     latency_ms: int = Field(..., ge=0, description="Total processing latency in milliseconds.")
+    caller_verification: CallerVerificationResult | None = Field(
+        default=None,
+        description="Optional Stage 1 caller verification result when a phone number is supplied.",
+    )
+
+
+class AnalysisHistoryItem(BaseModel):
+    """Lightweight summary entry returned by GET /api/history (no raw audio or transcript)."""
+
+    analysis_id: str = Field(..., min_length=1)
+    risk_score: float = Field(..., ge=0.0, le=1.0)
+    risk_level: RiskLevel
+    text_risk_score: float = Field(..., ge=0.0, le=1.0)
+    prosodic_anomaly_score: float = Field(..., ge=0.0, le=1.0)
+    language: str = Field(..., min_length=1)
+    latency_ms: int = Field(..., ge=0)
+    created_at: str = Field(..., min_length=1)
+    caller_phone: str | None = None
+    caller_status: CallerStatus | None = None
 
 
 class ErrorResponse(BaseModel):
